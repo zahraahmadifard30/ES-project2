@@ -2,7 +2,7 @@
 
 Project: Digital Library Platform (کتابخانه دیجیتال)
 Scope: Frontend only (`D:\ES-project\frontend`)
-Status: Draft — awaiting approval (Gate 2)
+Status: Approved and implemented (Gates 2–5 complete, 2026-11-24)
 Last updated: 2026-11-24
 
 ---

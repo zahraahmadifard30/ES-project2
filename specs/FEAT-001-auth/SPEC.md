@@ -129,3 +129,34 @@ All of these must be resolved before Gate 3 (PLAN.md) is approved:
 ---
 
 Last updated: 2026-11-23
+
+---
+
+## Revision 2 — implemented slice (2026-11-28)
+
+The first backend revision implements access-token authentication. Status per criterion:
+
+| AC | Status | Note |
+|----|--------|------|
+| AC-01 | Partial | Self-registration creates a `user`; `publisher` self-registration is deferred to FEAT-017. |
+| AC-02 | Done | No role field is accepted, so `admin` can never be requested. |
+| AC-03 | Done | Case-insensitive duplicate check returns 409. |
+| AC-04 | Done | 422 with a Persian message. |
+| AC-05 | Done | argon2id hashes only (ADR-0013). |
+| AC-06 | Done | `accessToken`, `tokenType`, `user`; never `password_hash`. |
+| AC-07 | Deferred | Publisher accounts and the `pending` status arrive with FEAT-017/FEAT-012. |
+| AC-08 | Partial | 200 with `access_token`; **refresh_token is deferred** (Revision 3). |
+| AC-09 | Done | One generic 401 message for both wrong email and wrong password. |
+| AC-10 | Done | `is_active = false` → 403. |
+| AC-11 | Partial | `sub`, `iat`, `exp`; the `role` claim is read from the DB row instead. |
+| AC-12–AC-14 | Deferred | Refresh tokens, rotation and logout revocation (Revision 3). |
+| AC-15 | Done | `/me` without a token → 401. |
+| AC-16 | Done | Returns id, email, fullName, role, createdAt only. |
+| AC-17 | Done | Emails are stored lowercased. |
+| AC-18 | Done | `datetime.now(timezone.utc)` defaults. |
+
+Open questions Q1–Q5 are answered for this revision: stateless access tokens (Q1/Q2),
+publisher approval deferred (Q3), `full_name` 2–120 characters (Q4), length-only password
+rules with a minimum of 8 (Q5). Rate limiting and refresh-cookie transport remain open.
+
+Last updated: 2026-11-28

@@ -2,7 +2,7 @@
 
 Project: Digital Library Platform (کتابخانه دیجیتال)
 Scope: Frontend only (`D:\ES-project\frontend`)
-Status: Draft — awaiting approval (Gate 3)
+Status: Approved and implemented (Gate 3 + Gate 5, 2026-11-24)
 Last updated: 2026-11-24
 Upstream: `specs/FEAT-020-login-page/SPEC.md`
 
@@ -96,7 +96,7 @@ Note: `frontend/.gitkeep` already exists (committed); it becomes redundant once
 
 | Path | Name | Component | Notes |
 |---|---|---|---|
-| `/` | — | redirect → `/login` | `redirect: '/login'` |
+| `/` | — | `HomeView` (public landing page, FEAT-003) | `redirect: '/login'` while FEAT-020 was the only page; superseded by FEAT-003 |
 | `/login` | `login` | `LoginView.vue` | the feature under test |
 | `/register` | `register` | `RegisterView.vue` | stub `<h1>ثبت‌نام</h1>` |
 | `/library` | `library` | `LibraryView.vue` | stub `<h1>کتابخانه من</h1>` |
@@ -217,5 +217,20 @@ Isolation: fresh `createPinia()` per test (AGENTS.md §4.3); router stubbed with
 
 - **Gate 4 (ADR):** not required — no new pattern/technology/cross-cutting
   concern beyond the already-accepted stack (ADR-0001) and existing tokens.
-- **Gate 5 (Implementation):** starts only after the user approves this PLAN and
-  the SPEC above.
+- **Gate 5 (Implementation):** started 2026-11-24 after SPEC + PLAN approval.
+
+---
+
+## 8. Implementation Notes / Deviations
+
+- **Installed majors** (resolved by npm on 2026-11-24): `vue 3.5.46`,
+  `vue-router 5.5.1`, `pinia 4.1.0`, `vite 8.3.8`, `vitest 5.1.1`,
+  `typescript 6.0.3`, `vue-tsc 3.3.14`. Version pins in §3.6 were minimums.
+- **Tests use `@testing-library/vue`** (AGENTS.md §4.3) instead of raw
+  `@vue/test-utils`; the latter stays a transitive dependency.
+- **Dev server** listens on `127.0.0.1:5174`; `vite.config.ts` pins host and
+  port because 5173 is occupied by the static reference demo.
+- **Font** is bundled from the `vazirmatn` package by `main.css` (ADR-0011);
+  no CDN link exists in `index.html`.
+- **`LoginView` tests** mock `useRouter().push` so the view stays mounted while
+  the `aria-live` success notice is asserted.
