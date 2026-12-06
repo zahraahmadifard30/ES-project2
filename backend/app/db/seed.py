@@ -4,15 +4,30 @@ from __future__ import annotations
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
+from app.core.permissions import PERMISSION_CATALOG, ROLE_CATALOG, default_permissions_for
 from app.core.security import hash_password
-from app.models import Book, Favorite, LibraryItem, User, Wallet, WalletTransaction
+from app.models import (
+    Book,
+    Favorite,
+    LibraryItem,
+    Permission,
+    Role,
+    User,
+    Wallet,
+    WalletTransaction,
+)
 from app.services.search import normalize_text
 
 DEMO_EMAIL = "sara@example.com"
 DEMO_PASSWORD = "password123"
 ADMIN_EMAIL = "admin@example.com"
 ADMIN_PASSWORD = "admin12345"
+# A staff member holding two roles (content management + support).
+STAFF_EMAIL = "reza@example.com"
+STAFF_PASSWORD = "password123"
+STAFF_ROLES = ["content_manager", "support_agent"]
 
 # Mirrors frontend/src/data/books.ts so the seeded API answers with the same catalog.
 _BOOKS: list[dict] = [
@@ -803,10 +818,83 @@ async def ensure_admin_user(session: AsyncSession) -> User:
     return user
 
 
+async def ensure_staff_user(session: AsyncSession) -> User:
+    """Demo staff account so the RBAC matrix can be tried without setup."""
+    user = await session.scalar(select(User).where(User.email == STAFF_EMAIL))
+    if user is not None:
+        return user
+
+    user = User(
+        email=STAFF_EMAIL,
+        full_name="رضا کاظمی",
+        password_hash=hash_password(STAFF_PASSWORD),
+        role="admin",
+    )
+    user.wallet = Wallet(balance=0)
+    session.add(user)
+    await session.commit()
+    await session.refresh(user)
+    return user
+
+
+async def seed_rbac(session: AsyncSession) -> None:
+    """Idempotently mirror the code catalog into the database (ADR-0015)."""
+    existing = set((await session.scalars(select(Permission.key))).all())
+    for item in PERMISSION_CATALOG:
+        if item["key"] in existing:
+            continue
+        session.add(
+            Permission(
+                key=item["key"],
+                label=item["label"],
+                group_name=item["group"],
+                description=item["description"],
+            )
+        )
+    await session.flush()
+
+    permissions = {row.key: row for row in (await session.scalars(select(Permission))).all()}
+    known_roles = set((await session.scalars(select(Role.key))).all())
+    for definition in ROLE_CATALOG:
+        if definition["key"] in known_roles:
+            continue
+        role = Role(
+            key=definition["key"],
+            name=definition["name"],
+            description=definition["description"],
+            is_system=True,
+        )
+        role.permission_rows = [
+            permissions[key]
+            for key in default_permissions_for(definition["key"])
+            if key in permissions
+        ]
+        session.add(role)
+    await session.commit()
+
+    roles = {row.key: row for row in (await session.scalars(select(Role))).all()}
+    users = (
+        await session.scalars(select(User).options(selectinload(User.assigned_roles)))
+    ).all()
+    changed = False
+    for user in users:
+        if user.assigned_roles:
+            continue
+        keys = STAFF_ROLES if user.email == STAFF_EMAIL else None
+        if keys is None:
+            keys = ["super_admin"] if user.role == "admin" else ["member"]
+        user.assigned_roles = [roles[key] for key in keys if key in roles]
+        changed = True
+    if changed:
+        await session.commit()
+
+
 async def seed_database(session: AsyncSession) -> None:
     await seed_catalog(session)
     await ensure_demo_user(session)
     await ensure_admin_user(session)
+    await ensure_staff_user(session)
+    await seed_rbac(session)
 
 
 async def catalog_count(session: AsyncSession) -> int:

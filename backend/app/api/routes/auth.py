@@ -7,8 +7,22 @@ from app.core.database import get_session
 from app.core.security import create_access_token, hash_password, verify_password
 from app.models import User, Wallet
 from app.schemas import AuthResponse, LoginRequest, RegisterRequest, UserOut
+from app.services.rbac import permission_keys_for, role_keys_for
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+async def build_user_out(session: AsyncSession, user: User) -> UserOut:
+    """Attach the RBAC picture so the Vue panel can build its menus."""
+    return UserOut(
+        id=user.id,
+        email=user.email,
+        full_name=user.full_name,
+        role=user.role,
+        created_at=user.created_at,
+        roles=await role_keys_for(session, user),
+        permissions=await permission_keys_for(session, user),
+    )
 
 
 @router.post("/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
@@ -36,7 +50,7 @@ async def register(
 
     return AuthResponse(
         access_token=create_access_token(user.id),
-        user=UserOut.model_validate(user),
+        user=await build_user_out(session, user),
     )
 
 
@@ -59,10 +73,12 @@ async def login(
 
     return AuthResponse(
         access_token=create_access_token(user.id),
-        user=UserOut.model_validate(user),
+        user=await build_user_out(session, user),
     )
 
 
 @router.get("/me", response_model=UserOut)
-async def me(user: User = Depends(get_current_user)) -> UserOut:
-    return UserOut.model_validate(user)
+async def me(
+    user: User = Depends(get_current_user), session: AsyncSession = Depends(get_session)
+) -> UserOut:
+    return await build_user_out(session, user)

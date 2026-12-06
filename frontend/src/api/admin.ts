@@ -30,6 +30,8 @@ export interface AdminUser {
   createdAt: string
   libraryCount: number
   orderCount: number
+  /** RBAC role keys (FEAT-027); the legacy `role` column stays for compatibility. */
+  roles: string[]
 }
 
 export interface AdminBookInput {

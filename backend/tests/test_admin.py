@@ -57,7 +57,7 @@ async def test_regular_user_is_forbidden(client, auth_headers):
     created = await client.post(f"{ADMIN}/books", json=BOOK_PAYLOAD, headers=auth_headers)
 
     assert stats.status_code == 403
-    assert stats.json()["detail"] == "این بخش فقط برای مدیران سایت است."
+    assert "مجوز" in stats.json()["detail"]
     assert books.status_code == 403
     assert users.status_code == 403
     assert created.status_code == 403
@@ -70,7 +70,7 @@ async def test_stats_report_catalog_and_account_totals(client, admin_headers):
     assert response.status_code == 200
     body = response.json()
     assert body["totalBooks"] == 62
-    assert body["totalUsers"] == 2
+    assert body["totalUsers"] == 3
     assert body["totalOrders"] == 0
     assert body["revenue"] == 0
     assert body["totalLibraryItems"] == 3

@@ -28,7 +28,23 @@ export const useAuthStore = defineStore('auth', () => {
   const error = ref('')
 
   const isAuthenticated = computed(() => Boolean(token.value && user.value))
-  const isAdmin = computed(() => user.value?.role === 'admin')
+  const permissions = computed<string[]>(() => user.value?.permissions ?? [])
+  const roles = computed<string[]>(() => user.value?.roles ?? [])
+
+  /** Sessions stored before FEAT-027 carry no permission list at all. */
+  function hasPermissionData(): boolean {
+    return Array.isArray(user.value?.permissions)
+  }
+
+  /** Permission check used only to build menus; the API re-checks every call. */
+  function can(permission: string): boolean {
+    if (!hasPermissionData()) return true
+    return permissions.value.includes(permission)
+  }
+
+  const isAdmin = computed(() =>
+    hasPermissionData() ? permissions.value.includes('dashboard.view') : user.value?.role === 'admin',
+  )
 
   function applySession(accessToken: string, nextUser: AuthUser) {
     token.value = accessToken
@@ -95,6 +111,9 @@ export const useAuthStore = defineStore('auth', () => {
     error,
     isAuthenticated,
     isAdmin,
+    permissions,
+    roles,
+    can,
     login,
     register,
     logout,

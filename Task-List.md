@@ -45,6 +45,7 @@
 | FEAT-024 | Site Navigation Menu | P1 | DONE | DONE | — | DONE | DONE (frontend) | Done (frontend) |
 | FEAT-025 | Runtime API Client & Token Session | P0 | DONE | DONE | ADR-0013 | DONE | DONE | Done |
 | FEAT-026 | Home Panel, Split Dashboards & Ketabrah Catalog | P1 | DONE | DONE | — | DONE | DONE | Done |
+| FEAT-027 | RBAC Dashboards, Roles & Permissions | P0 | DONE | DONE | ADR-0015 | DONE | DONE (roles, matrix, audit, guards) | Done |
 
 ---
 
@@ -132,5 +133,9 @@ Tests to write BEFORE implementation.
 | 2026-11-29 | FEAT-026: role-aware landing (readers in `/dashboard`, admins in `/admin`), a shared dark `PanelShell` used by both dashboards, and 50 Ketabrah titles (`kb01`–`kb50`) seeded beside the 12 classics; the home page caps curated rows and adds a full-catalog grid. |
 
 | 2026-11-29 | FEAT-026: every cover now paints original abstract artwork per subject (`frontend/src/assets/covers/`), generated for this project behind the typographic title and a dark readability gradient; no external cover files are copied. |
+
+| 2026-11-29 | FEAT-027: roles, permissions, `role_permissions`, `user_roles` and `audit_logs` tables; the permission catalog lives in `app/core/permissions.py` and is mirrored on seed. Every admin endpoint is guarded by `require_permission`, the console gains «نقش‌ها و مجوزها» and «تاریخچهٔ فعالیت», users can hold several roles, and the last active super administrator cannot be demoted. 13 new pytest tests (77 total) and 4 new Vitest tests (113 total). |
+
+| 2026-11-29 | FEAT-027 docs: `docs/dashboard-specification.md`, `docs/user-journey.md`, `docs/role-permission-matrix.md`, `DATABASE-DESIGN.md` and `docs/test-plan.md` describe roles, menus, page states, journeys (Mermaid), the 13-table schema with ERD and the test scenarios; ADR-0015 records the RBAC decision. |
 
 Last updated: 2026-11-29

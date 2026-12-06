@@ -6,6 +6,10 @@ export interface AuthUser {
   fullName: string
   role: string
   createdAt: string
+  /** RBAC role keys assigned to the account (FEAT-027). */
+  roles?: string[]
+  /** Effective permission keys, resolved by the API from those roles. */
+  permissions?: string[]
 }
 
 export interface AuthSession {

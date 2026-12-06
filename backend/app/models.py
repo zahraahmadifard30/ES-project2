@@ -5,11 +5,13 @@ from datetime import UTC, datetime
 from sqlalchemy import (
     JSON,
     Boolean,
+    Column,
     DateTime,
     Float,
     ForeignKey,
     Integer,
     String,
+    Table,
     Text,
     UniqueConstraint,
 )
@@ -43,6 +45,13 @@ class User(Base):
         back_populates="user", cascade="all, delete-orphan"
     )
     orders: Mapped[list[Order]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    assigned_roles: Mapped[list[Role]] = relationship(
+        secondary="user_roles",
+        primaryjoin="User.id == user_roles.c.user_id",
+        secondaryjoin="Role.id == user_roles.c.role_id",
+        back_populates="users",
+        lazy="selectin",
+    )
 
 
 class Wallet(Base):
@@ -155,3 +164,81 @@ class OrderItem(Base):
 
     order: Mapped[Order] = relationship(back_populates="items")
     book: Mapped[Book] = relationship()
+
+
+# --- RBAC (FEAT-027 / ADR-0015) -------------------------------------------------
+
+role_permissions = Table(
+    "role_permissions",
+    Base.metadata,
+    Column("role_id", ForeignKey("roles.id", ondelete="CASCADE"), primary_key=True),
+    Column("permission_id", ForeignKey("permissions.id", ondelete="CASCADE"), primary_key=True),
+)
+
+user_roles = Table(
+    "user_roles",
+    Base.metadata,
+    Column("user_id", ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column("role_id", ForeignKey("roles.id", ondelete="CASCADE"), primary_key=True),
+    Column("assigned_at", DateTime(timezone=True), default=utcnow),
+    Column("assigned_by_id", ForeignKey("users.id", ondelete="SET NULL"), nullable=True),
+)
+
+
+class Permission(Base):
+    """A single capability such as ``books.update`` (catalog lives in code)."""
+
+    __tablename__ = "permissions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    key: Mapped[str] = mapped_column(String(60), unique=True, index=True)
+    label: Mapped[str] = mapped_column(String(120))
+    group_name: Mapped[str] = mapped_column(String(60), index=True)
+    description: Mapped[str] = mapped_column(String(300), default="")
+
+    roles: Mapped[list[Role]] = relationship(
+        secondary=role_permissions, back_populates="permission_rows"
+    )
+
+
+class Role(Base):
+    """A named bundle of permissions; users hold many roles."""
+
+    __tablename__ = "roles"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    key: Mapped[str] = mapped_column(String(40), unique=True, index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    description: Mapped[str] = mapped_column(String(300), default="")
+    is_system: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    permission_rows: Mapped[list[Permission]] = relationship(
+        secondary=role_permissions, back_populates="roles", lazy="selectin"
+    )
+    users: Mapped[list[User]] = relationship(
+        secondary=user_roles,
+        primaryjoin="Role.id == user_roles.c.role_id",
+        secondaryjoin="User.id == user_roles.c.user_id",
+        back_populates="assigned_roles",
+    )
+
+
+class AuditLog(Base):
+    """Immutable trail for sensitive administrative actions."""
+
+    __tablename__ = "audit_logs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    actor_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    actor_email: Mapped[str] = mapped_column(String(255), default="system")
+    action: Mapped[str] = mapped_column(String(60), index=True)
+    entity_type: Mapped[str] = mapped_column(String(40), default="")
+    entity_id: Mapped[str] = mapped_column(String(40), default="")
+    detail: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, index=True
+    )

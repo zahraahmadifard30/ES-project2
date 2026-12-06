@@ -1,3 +1,4 @@
+from sqlalchemy import event
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
@@ -28,6 +29,15 @@ def _engine_kwargs() -> dict:
 
 
 engine = create_async_engine(settings.DATABASE_URL, **_engine_kwargs())
+
+if settings.DATABASE_URL.startswith("sqlite"):
+    # SQLite ignores foreign keys unless asked; CASCADE/SET NULL must work in
+    # development and tests exactly as they will on PostgreSQL.
+    @event.listens_for(engine.sync_engine, "connect")
+    def _enable_sqlite_foreign_keys(dbapi_connection, _record) -> None:
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
 
 SessionLocal = async_sessionmaker(engine, expire_on_commit=False)
 

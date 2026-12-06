@@ -15,6 +15,13 @@ const {
   updateAdminBookMock,
   deleteAdminBookMock,
   updateAdminUserMock,
+  fetchRolesMock,
+  fetchPermissionsMock,
+  setRolePermissionsMock,
+  assignUserRolesMock,
+  fetchAuditLogMock,
+  createRoleMock,
+  deleteRoleMock,
   pushMock,
 } = vi.hoisted(() => ({
   fetchAdminStatsMock: vi.fn(),
@@ -24,6 +31,13 @@ const {
   updateAdminBookMock: vi.fn(),
   deleteAdminBookMock: vi.fn(),
   updateAdminUserMock: vi.fn(),
+  fetchRolesMock: vi.fn(),
+  fetchPermissionsMock: vi.fn(),
+  setRolePermissionsMock: vi.fn(),
+  assignUserRolesMock: vi.fn(),
+  fetchAuditLogMock: vi.fn(),
+  createRoleMock: vi.fn(),
+  deleteRoleMock: vi.fn(),
   pushMock: vi.fn(),
 }))
 
@@ -33,6 +47,16 @@ vi.mock('vue-router', () => ({
     template: '<a :href="typeof to === \'string\' ? to : \'#\'"><slot /></a>',
   },
   useRouter: () => ({ push: pushMock }),
+}))
+
+vi.mock('@/api/rbac', () => ({
+  fetchRoles: fetchRolesMock,
+  fetchPermissions: fetchPermissionsMock,
+  setRolePermissions: setRolePermissionsMock,
+  assignUserRoles: assignUserRolesMock,
+  fetchAuditLog: fetchAuditLogMock,
+  createRole: createRoleMock,
+  deleteRole: deleteRoleMock,
 }))
 
 vi.mock('@/api/admin', () => ({
@@ -73,6 +97,7 @@ const usersFixture = [
     createdAt: '2026-01-01T10:00:00Z',
     libraryCount: 3,
     orderCount: 1,
+    roles: ['member'],
   },
   {
     id: 2,
@@ -83,6 +108,58 @@ const usersFixture = [
     createdAt: '2026-01-01T10:00:00Z',
     libraryCount: 0,
     orderCount: 0,
+    roles: ['super_admin'],
+  },
+]
+
+const rolesFixture = [
+  {
+    id: 1,
+    key: 'super_admin',
+    name: 'مدیر سیستم',
+    description: '',
+    isSystem: true,
+    isActive: true,
+    permissions: ['dashboard.view', 'books.read', 'roles.manage'],
+    userCount: 1,
+  },
+  {
+    id: 2,
+    key: 'content_manager',
+    name: 'مدیر محتوا',
+    description: '',
+    isSystem: true,
+    isActive: true,
+    permissions: ['dashboard.view', 'books.read', 'books.create'],
+    userCount: 1,
+  },
+  {
+    id: 3,
+    key: 'member',
+    name: 'کاربر عادی',
+    description: '',
+    isSystem: true,
+    isActive: true,
+    permissions: ['library.read'],
+    userCount: 1,
+  },
+]
+
+const permissionsFixture = [
+  { key: 'dashboard.view', label: 'ورود به کنسول مدیریت', group: 'داشبورد', description: '' },
+  { key: 'books.read', label: 'مشاهدهٔ فهرست کتاب‌ها', group: 'کتاب‌ها', description: '' },
+  { key: 'books.create', label: 'افزودن کتاب', group: 'کتاب‌ها', description: '' },
+]
+
+const auditFixture = [
+  {
+    id: 7,
+    actorEmail: 'admin@example.com',
+    action: 'user.roles.updated',
+    entityType: 'user',
+    entityId: '1',
+    detail: 'نقش‌های sara@example.com: member',
+    createdAt: '2026-01-06T10:00:00Z',
   },
 ]
 
@@ -90,7 +167,7 @@ function bookPage(items = [getBook('b1')!, getBook('b9')!]) {
   return { items, total: items.length, page: 1, pageSize: 20 }
 }
 
-function renderAdmin() {
+function renderAdmin(options: { permissions?: string[] } = {}) {
   const pinia = createPinia()
   const auth = useAuthStore(pinia)
   auth.user = {
@@ -99,6 +176,8 @@ function renderAdmin() {
     fullName: 'مدیر کتابخانه',
     role: 'admin',
     createdAt: '2026-01-01T10:00:00Z',
+    roles: ['super_admin'],
+    permissions: options.permissions,
   }
   auth.token = 'token'
 
@@ -128,6 +207,19 @@ describe('AdminView', () => {
         ...usersFixture.find((user) => user.id === id)!,
         ...input,
       }))
+    fetchRolesMock.mockReset().mockResolvedValue(rolesFixture)
+    fetchPermissionsMock.mockReset().mockResolvedValue(permissionsFixture)
+    fetchAuditLogMock.mockReset().mockResolvedValue(auditFixture)
+    setRolePermissionsMock.mockReset().mockImplementation(async (id: number, permissions: string[]) => ({
+      ...rolesFixture.find((role) => role.id === id)!,
+      permissions,
+    }))
+    assignUserRolesMock.mockReset().mockImplementation(async (id: number, roleKeys: string[]) => ({
+      id,
+      roles: roleKeys,
+    }))
+    createRoleMock.mockReset()
+    deleteRoleMock.mockReset().mockResolvedValue(undefined)
   })
 
   it('renders the admin heading and the three sidebar entries', () => {
@@ -138,6 +230,8 @@ describe('AdminView', () => {
       'نمای کلی',
       'کتاب‌ها',
       'کاربران',
+      'نقش‌ها و مجوزها',
+      'تاریخچهٔ فعالیت',
     ])
     expect(menu().getByRole('button', { name: 'نمای کلی' }).getAttribute('aria-current')).toBe(
       'page',
@@ -292,6 +386,62 @@ describe('AdminView', () => {
 
     expect(updateAdminUserMock).toHaveBeenCalledWith(1, { isActive: false })
     expect((await screen.findByRole('status')).textContent).toContain('سارا محمدی غیرفعال شد.')
+  })
+
+  it('hides console sections the assigned permissions do not cover', async () => {
+    renderAdmin({ permissions: ['dashboard.view', 'stats.read', 'books.read'] })
+
+    expect(menu().getAllByRole('button').map((node) => node.textContent?.trim())).toEqual([
+      'نمای کلی',
+      'کتاب‌ها',
+    ])
+    expect(fetchAdminUsersMock).not.toHaveBeenCalled()
+  })
+
+  it('lists roles with permission counts and saves an edited matrix', async () => {
+    const user = userEvent.setup()
+    renderAdmin()
+
+    await user.click(menu().getByRole('button', { name: 'نقش‌ها و مجوزها' }))
+
+    const row = (await screen.findByText('مدیر محتوا')).closest('tr')!
+    expect(within(row).getByText('content_manager')).toBeTruthy()
+    expect(within(row).getByText('۳')).toBeTruthy()
+
+    await user.click(within(row).getByRole('button', { name: 'ویرایش مجوزها' }))
+    const form = screen.getByRole('form', { name: 'فرم مجوزهای نقش' })
+    await user.click(within(form).getByRole('checkbox', { name: 'افزودن کتاب' }))
+    await user.click(within(form).getByRole('button', { name: 'ذخیرهٔ مجوزها' }))
+
+    expect(setRolePermissionsMock).toHaveBeenCalledWith(2, ['dashboard.view', 'books.read'])
+    expect(await screen.findByText('مجوزهای «مدیر محتوا» ذخیره شد.')).toBeTruthy()
+  })
+
+  it('assigns several roles to one user', async () => {
+    const user = userEvent.setup()
+    renderAdmin()
+
+    await user.click(menu().getByRole('button', { name: 'کاربران' }))
+    const row = (await screen.findByText('sara@example.com')).closest('tr')!
+    await user.click(within(row).getByRole('button', { name: 'نقش‌ها' }))
+
+    const form = await screen.findByRole('form', { name: 'فرم نقش‌های کاربر' })
+    await user.click(await within(form).findByRole('checkbox', { name: /مدیر محتوا/ }))
+    await user.click(within(form).getByRole('button', { name: 'ذخیرهٔ نقش‌ها' }))
+
+    expect(assignUserRolesMock).toHaveBeenCalledWith(1, ['member', 'content_manager'])
+    expect(await screen.findByText('نقش‌های سارا محمدی ذخیره شد.')).toBeTruthy()
+  })
+
+  it('shows the audit trail with the acting administrator', async () => {
+    const user = userEvent.setup()
+    renderAdmin()
+
+    await user.click(menu().getByRole('button', { name: 'تاریخچهٔ فعالیت' }))
+
+    expect(await screen.findByText('تغییر نقش کاربر')).toBeTruthy()
+    expect(screen.getByText('admin@example.com')).toBeTruthy()
+    expect(screen.getByText('نقش‌های sara@example.com: member')).toBeTruthy()
   })
 
   it('renders an API error instead of an empty dashboard', async () => {

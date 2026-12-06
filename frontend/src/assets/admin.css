@@ -342,3 +342,33 @@
   max-width: 76rem;
   padding: 1.75rem 1.5rem 3rem;
 }
+
+/* RBAC editors (FEAT-027) */
+.permission-group {
+  margin: 0 0 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+}
+
+.permission-group legend {
+  padding: 0 0.4rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.permission-group label,
+.permission-grid label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.2rem 0;
+  font-size: 0.9rem;
+}
+
+.permission-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.25rem 1rem;
+  margin-bottom: 0.75rem;
+}

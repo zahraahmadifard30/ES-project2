@@ -19,6 +19,8 @@ class UserOut(ApiModel):
     full_name: str
     role: str
     created_at: datetime
+    roles: list[str] = Field(default_factory=list)
+    permissions: list[str] = Field(default_factory=list)
 
 
 class RegisterRequest(ApiModel):
@@ -184,6 +186,7 @@ class AdminUserOut(ApiModel):
     created_at: datetime
     library_count: int = 0
     order_count: int = 0
+    roles: list[str] = Field(default_factory=list)
 
 
 class AdminUserUpdate(ApiModel):
@@ -207,3 +210,55 @@ class AdminStatsOut(ApiModel):
     revenue: int
     total_library_items: int
     recent_orders: list[AdminOrderOut]
+
+
+# --- RBAC (FEAT-027 / ADR-0015) -------------------------------------------------
+
+
+class PermissionOut(ApiModel):
+    key: str
+    label: str
+    group: str
+    description: str = ""
+
+
+class RoleOut(ApiModel):
+    id: int
+    key: str
+    name: str
+    description: str = ""
+    is_system: bool = False
+    is_active: bool = True
+    permissions: list[str] = Field(default_factory=list)
+    user_count: int = 0
+
+
+class RoleIn(ApiModel):
+    key: str = Field(pattern=r"^[a-z][a-z0-9_]{2,30}$")
+    name: str = Field(min_length=2, max_length=80)
+    description: str = Field(default="", max_length=300)
+    permissions: list[str] = Field(default_factory=list, max_length=60)
+
+
+class RoleUpdate(ApiModel):
+    name: str | None = Field(default=None, min_length=2, max_length=80)
+    description: str | None = Field(default=None, max_length=300)
+    is_active: bool | None = None
+
+
+class RolePermissionsIn(ApiModel):
+    permissions: list[str] = Field(default_factory=list, max_length=60)
+
+
+class UserRolesIn(ApiModel):
+    role_keys: list[str] = Field(min_length=1, max_length=10)
+
+
+class AuditLogOut(ApiModel):
+    id: int
+    actor_email: str
+    action: str
+    entity_type: str
+    entity_id: str
+    detail: str
+    created_at: datetime

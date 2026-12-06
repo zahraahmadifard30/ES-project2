@@ -68,43 +68,74 @@ const panelUser = computed(() => ({
   initial: displayName.value.trim().charAt(0) || 'ک',
 }))
 
+interface NavEntry {
+  id: string
+  label: string
+  icon: string
+  badge?: string | null
+  to?: string
+  /** RBAC permission that reveals the entry (FEAT-027). */
+  permission?: string
+}
+
+/** Drop the entries the account's roles do not grant (the API enforces too). */
+function visibleEntries(items: NavEntry[]) {
+  return items
+    .filter((item) => !item.permission || auth.can(item.permission))
+    .map((item) => ({
+      id: item.id,
+      label: item.label,
+      icon: item.icon,
+      badge: item.badge,
+      to: item.to,
+    }))
+}
+
 const navGroups = computed(() => [
   {
     label: 'کتابخانه',
-    items: [
+    items: visibleEntries([
       { id: 'overview', label: 'خلاصه', icon: sectionIcons.overview },
       {
         id: 'library',
         label: 'کتابخانه من',
         icon: sectionIcons.library,
         badge: isLoading.value ? null : formatNumber(library.value.length),
+        permission: 'library.read',
       },
       {
         id: 'favorites',
         label: 'علاقه‌مندی‌ها',
         icon: sectionIcons.favorites,
         badge: isLoading.value ? null : formatNumber(favorites.value.length),
+        permission: 'favorites.manage',
       },
-    ],
+    ]),
   },
   {
     label: 'خرید',
-    items: [
-      { id: 'wallet', label: 'کیف پول', icon: sectionIcons.wallet },
+    items: visibleEntries([
+      { id: 'wallet', label: 'کیف پول', icon: sectionIcons.wallet, permission: 'wallet.read' },
       {
         id: 'orders',
         label: 'سفارش‌ها',
         icon: sectionIcons.orders,
         badge: isLoading.value ? null : formatNumber(orders.value.length),
+        permission: 'orders.create',
       },
-    ],
+    ]),
   },
   {
     label: 'حساب',
-    items: [
-      { id: 'profile', label: 'حساب کاربری', icon: sectionIcons.profile },
+    items: visibleEntries([
+      {
+        id: 'profile',
+        label: 'حساب کاربری',
+        icon: sectionIcons.profile,
+        permission: 'profile.edit',
+      },
       { id: 'site', label: 'بازگشت به سایت', icon: homeIcon, to: '/' },
-    ],
+    ]),
   },
 ])
 
