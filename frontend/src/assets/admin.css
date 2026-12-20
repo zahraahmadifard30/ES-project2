@@ -1,0 +1,374 @@
+/* ============================================================
+   Admin console (FEAT-006 + FEAT-012)
+   ============================================================ */
+
+.admin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.admin-search {
+  display: flex;
+  flex: 1 1 18rem;
+  min-width: 0;
+  gap: 0.5rem;
+}
+
+.admin-search .input {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: var(--surface);
+}
+
+.admin-form {
+  display: grid;
+  gap: 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--surface);
+  padding: 1rem;
+}
+
+.admin-form h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.admin-form-grid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+}
+
+.admin-form label {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.admin-form select.input {
+  background: var(--bg);
+}
+
+.admin-actions,
+.confirm-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.admin-actions .btn-outline,
+.confirm-row .btn-outline {
+  padding: 0.35rem 0.7rem;
+  font-size: 0.8125rem;
+}
+
+.btn-outline.danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.btn-outline.danger:hover {
+  background: var(--danger-soft);
+}
+
+.checkbox-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  font-size: 0.875rem;
+}
+
+.checkbox-row label {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--fg);
+}
+
+.admin-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.admin-email {
+  direction: ltr;
+  text-align: start;
+  unicode-bidi: plaintext;
+  font-size: 0.8125rem;
+}
+
+.role-select {
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  color: var(--fg);
+  padding: 0.3rem 0.5rem;
+  font: inherit;
+  font-size: 0.8125rem;
+}
+
+.badge-blocked {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+/* ============================================================
+   Admin console shell (FEAT-012 revision 2, 2026-11-29)
+   Dark right-hand panel modelled on the reference dashboard.
+   ============================================================ */
+
+.console {
+  flex: 1;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+}
+
+.console-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 1.25rem 1rem 1rem;
+  background:
+    radial-gradient(120% 85% at 100% 0%, rgba(59, 111, 224, 0.38), transparent 62%),
+    linear-gradient(180deg, #101f38 0%, #0a1424 100%);
+  color: #e7ecf6;
+  border-inline-end: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+@media (min-width: 900px) {
+  .console {
+    grid-template-columns: 17.5rem minmax(0, 1fr);
+  }
+  .console-panel {
+    position: sticky;
+    top: 4.25rem;
+    min-height: calc(100vh - 4.25rem);
+  }
+}
+
+.console-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.25rem 0.35rem 0;
+}
+
+.console-logo {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.9rem;
+  background: #f59e0b;
+  color: #0b1526;
+}
+
+.console-brand-text {
+  min-width: 0;
+}
+
+.console-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.console-sub {
+  margin: 0.1rem 0 0;
+  font-size: 0.6875rem;
+  color: #93a4bf;
+}
+
+.console-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.console-group {
+  margin: 0 0.75rem 0.4rem;
+  font-size: 0.6875rem;
+  color: #7d8fab;
+}
+
+.console-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  border: 1px solid transparent;
+  border-radius: 0.85rem;
+  background: transparent;
+  color: #c8d3e5;
+  padding: 0.6rem 0.75rem;
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: start;
+  text-decoration: none;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.console-item:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+}
+
+.console-item.is-active {
+  border-color: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.09);
+  color: #fff;
+  font-weight: 700;
+}
+
+.console-item.is-active::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: -0.55rem;
+  top: 50%;
+  width: 3px;
+  height: 1.35rem;
+  border-radius: 999px;
+  background: #f59e0b;
+  transform: translateY(-50%);
+}
+
+.console-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  opacity: 0.9;
+}
+
+.console-item.is-active .console-icon {
+  color: #f59e0b;
+  opacity: 1;
+}
+
+.console-label {
+  min-width: 0;
+}
+
+.console-badge {
+  margin-inline-start: auto;
+  min-width: 1.5rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #dbe4f2;
+  padding: 0.05rem 0.4rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.console-foot {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: auto;
+  padding: 0.6rem;
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.console-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 999px;
+  background: #f59e0b;
+  color: #0b1526;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.console-me {
+  min-width: 0;
+}
+
+.console-name {
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #fff;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.console-role {
+  margin: 0;
+  font-size: 0.6875rem;
+  color: #93a4bf;
+}
+
+.console-logout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 0.65rem;
+  background: transparent;
+  color: #c8d3e5;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.console-logout:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.console-panel :focus-visible {
+  outline-color: #f59e0b;
+}
+
+.console-main {
+  width: 100%;
+  max-width: 76rem;
+  padding: 1.75rem 1.5rem 3rem;
+}
+
+/* RBAC editors (FEAT-027) */
+.permission-group {
+  margin: 0 0 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+}
+
+.permission-group legend {
+  padding: 0 0.4rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.permission-group label,
+.permission-grid label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.2rem 0;
+  font-size: 0.9rem;
+}
+
+.permission-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.25rem 1rem;
+  margin-bottom: 0.75rem;
+}
