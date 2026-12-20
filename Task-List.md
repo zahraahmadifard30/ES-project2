@@ -46,6 +46,7 @@
 | FEAT-025 | Runtime API Client & Token Session | P0 | DONE | DONE | ADR-0013 | DONE | DONE | Done |
 | FEAT-026 | Home Panel, Split Dashboards & Ketabrah Catalog | P1 | DONE | DONE | — | DONE | DONE | Done |
 | FEAT-027 | RBAC Dashboards, Roles & Permissions | P0 | DONE | DONE | ADR-0015 | DONE | DONE (roles, matrix, audit, guards) | Done |
+| FEAT-028 | End-to-End Browser Tests (Playwright) | P0 | DONE (test-plan §۳.۸) | DONE (test-plan §۳.۸) | ADR-0016 | DONE (frontend/e2e) | DONE | Done |
 
 ---
 
