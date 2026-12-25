@@ -12,9 +12,25 @@ Methodology: TDD + Spec-Driven Development
 
 ```bash
 cd backend
-py -m pip install -e ".[dev]"          # first time only
-py -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+
+# First time: create and activate a virtual environment
+py -m venv .venv
+.venv\Scripts\Activate.ps1             # PowerShell
+# source .venv/Scripts/activate        # Git Bash
+
+# First time: install dependencies
+py -m pip install -r requirements.txt
+
+# Load demo data (optional: the app also seeds on first start)
+py seed.py
+
+# Run the API
+py start_server.py --reload
 ```
+
+`start_server.py` runs on `127.0.0.1:8000` and works from any folder
+(`--host`, `--port`, `--reload`). `requirements.txt` mirrors the dependency list in
+`pyproject.toml`; you can also install the package with `pip install -e ".[dev]"`.
 
 - Readiness: <http://127.0.0.1:8000/health/ready>
 - Interactive docs: <http://127.0.0.1:8000/docs>
@@ -40,8 +56,8 @@ sign-in, the dashboard, purchases and the reader need the API.
 
 | What | Command |
 |------|---------|
-| Backend tests | `cd backend && py -m pytest -q` (46 tests) |
-| Frontend tests | `cd frontend && npm test` (84 tests) |
+| Backend tests | `cd backend && py -m pytest -q` (77 tests) |
+| Frontend tests | `cd frontend && npm test` (113 tests) |
 | Typecheck | `cd frontend && npm run typecheck` |
 | Build | `cd frontend && npm run build` |
 
